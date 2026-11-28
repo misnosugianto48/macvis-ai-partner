@@ -8,6 +8,7 @@ const recordingStatus = document.getElementById('recordingStatus');
 const recordingTimer = document.getElementById('recordingTimer');
 const cancelRecBtn = document.getElementById('cancelRecBtn');
 const newSessionBtn = document.getElementById('newSessionBtn');
+const sessionTimer = document.getElementById('sessionTimer');
 const randomTopicBtn = document.getElementById('randomTopicBtn');
 const voiceToggleBtn = document.getElementById('voiceToggleBtn');
 const voiceLabel = document.getElementById('voiceLabel');
@@ -78,6 +79,12 @@ let isRecording = false;
 let cancelRecordingRequested = false;
 let timerInterval = null;
 let recordingSeconds = 0;
+let sessionSeconds = 0;
+
+setInterval(() => {
+  sessionSeconds += 1;
+  sessionTimer.textContent = formatTimer(sessionSeconds);
+}, 1000);
 
 let latestGrammarKey = null;
 let latestVocabKey = null;
@@ -657,6 +664,8 @@ newSessionBtn.onclick = async () => {
   try {
     const res = await fetch('/api/chat/reset', { method: 'POST' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    sessionSeconds = 0;
+    sessionTimer.textContent = '00:00';
     chatBox.replaceChildren();
     appendMsg(
       "Hey, I'm Macvis. Ready to practice? Tell me how your day is going, or pick a starter below to begin.",
