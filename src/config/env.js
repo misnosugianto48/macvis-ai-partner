@@ -1,7 +1,7 @@
 import path from 'path';
 import { z } from 'zod';
 
-export const ROOT_DIR = path.resolve(import.meta.dirname, '../..');
+const ROOT_DIR = path.resolve(import.meta.dirname, '../..');
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),

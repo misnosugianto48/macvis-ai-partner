@@ -7,6 +7,7 @@ const micLabel = document.getElementById('micLabel');
 const recordingStatus = document.getElementById('recordingStatus');
 const recordingTimer = document.getElementById('recordingTimer');
 const cancelRecBtn = document.getElementById('cancelRecBtn');
+const newSessionBtn = document.getElementById('newSessionBtn');
 const randomTopicBtn = document.getElementById('randomTopicBtn');
 const voiceToggleBtn = document.getElementById('voiceToggleBtn');
 const voiceLabel = document.getElementById('voiceLabel');
@@ -170,6 +171,7 @@ function appendTypingIndicator() {
 
 function setControlsDisabled(disabled) {
   sendBtn.disabled = disabled;
+  newSessionBtn.disabled = disabled;
   randomTopicBtn.disabled = disabled;
   micBtn.disabled = disabled;
 }
@@ -206,21 +208,24 @@ function setRecordingUI(active) {
   }
 }
 
-function openSettings() {
-  settingsModal.hidden = false;
-  apiKeyInput.focus();
+function bindModal(modal, openBtn, closeBtn, initialFocusEl) {
+  const close = () => {
+    modal.hidden = true;
+    openBtn.focus();
+  };
+  openBtn.onclick = () => {
+    modal.hidden = false;
+    initialFocusEl.focus();
+  };
+  closeBtn.onclick = close;
+  modal.onclick = (e) => {
+    if (e.target === modal) close();
+  };
+  return close;
 }
 
-function closeSettings() {
-  settingsModal.hidden = true;
-  settingsBtn.focus();
-}
-
-settingsBtn.onclick = openSettings;
-closeSettingsBtn.onclick = closeSettings;
-settingsModal.onclick = (e) => {
-  if (e.target === settingsModal) closeSettings();
-};
+const closeSettings = bindModal(settingsModal, settingsBtn, closeSettingsBtn, apiKeyInput);
+const closeArchive = bindModal(archiveModal, archiveBtn, closeArchiveBtn, closeArchiveBtn);
 
 settingsForm.onsubmit = (e) => {
   e.preventDefault();
@@ -243,22 +248,6 @@ function setDrawerOpen(open) {
 trackerDrawerBtn.onclick = () => setDrawerOpen(true);
 closeDrawerBtn.onclick = () => setDrawerOpen(false);
 drawerBackdrop.onclick = () => setDrawerOpen(false);
-
-function openArchive() {
-  archiveModal.hidden = false;
-  closeArchiveBtn.focus();
-}
-
-function closeArchive() {
-  archiveModal.hidden = true;
-  archiveBtn.focus();
-}
-
-archiveBtn.onclick = openArchive;
-closeArchiveBtn.onclick = closeArchive;
-archiveModal.onclick = (e) => {
-  if (e.target === archiveModal) closeArchive();
-};
 
 let confirmResolver = null;
 
@@ -330,13 +319,16 @@ voiceToggleBtn.onclick = () => {
   }
 };
 
+function makeEl(className, text = '') {
+  const el = document.createElement('div');
+  el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+
 function createEmptyCard(text) {
-  const card = document.createElement('div');
-  card.className = 'card';
-  const note = document.createElement('div');
-  note.className = 'card-note';
-  note.textContent = text;
-  card.appendChild(note);
+  const card = makeEl('card');
+  card.appendChild(makeEl('card-note', text));
   return card;
 }
 
@@ -383,65 +375,31 @@ function createDeleteButton(type, index) {
 const SIDEBAR_LIMIT = 5;
 
 function buildGrammarBody(g, index) {
-  const wrong = document.createElement('div');
-  wrong.className = 'diff-wrong';
-  wrong.textContent = g.original;
-
-  const rightRow = document.createElement('div');
-  rightRow.className = 'diff-right-row';
-  const right = document.createElement('div');
-  right.className = 'diff-right';
-  right.textContent = g.corrected;
-
-  const actions = document.createElement('div');
-  actions.className = 'card-actions';
+  const wrong = makeEl('diff-wrong', g.original);
+  const rightRow = makeEl('diff-right-row');
+  const actions = makeEl('card-actions');
   actions.append(createCopyButton(g.corrected), createDeleteButton('grammar', index));
-  rightRow.append(right, actions);
+  rightRow.append(makeEl('diff-right', g.corrected), actions);
 
   const parts = (g.rule || '').split('|').map((s) => s.trim());
   if (parts.length >= 2) {
-    const formula = document.createElement('div');
-    formula.className = 'card-formula';
     const [topic, rest] = parts;
     const dotIdx = rest.indexOf('. ');
-    if (dotIdx !== -1) {
-      formula.textContent = `${topic} • ${rest.slice(0, dotIdx)}`;
-      const note = document.createElement('div');
-      note.className = 'card-note';
-      note.textContent = rest.slice(dotIdx + 2);
-      return [wrong, rightRow, formula, note];
-    }
-    formula.textContent = topic;
-    const note = document.createElement('div');
-    note.className = 'card-note';
-    note.textContent = rest;
-    return [wrong, rightRow, formula, note];
+    const formulaText = dotIdx !== -1 ? `${topic} • ${rest.slice(0, dotIdx)}` : topic;
+    const noteText = dotIdx !== -1 ? rest.slice(dotIdx + 2) : rest;
+    return [wrong, rightRow, makeEl('card-formula', formulaText), makeEl('card-note', noteText)];
   }
 
-  const note = document.createElement('div');
-  note.className = 'card-note';
-  note.textContent = g.rule;
-
-  return [wrong, rightRow, note];
+  return [wrong, rightRow, makeEl('card-note', g.rule)];
 }
 
 function buildVocabBody(v, index) {
-  const rightRow = document.createElement('div');
-  rightRow.className = 'diff-right-row';
-  const title = document.createElement('div');
-  title.className = 'diff-right';
-  title.textContent = `${v.word}: ${v.meaning}`;
-
-  const actions = document.createElement('div');
-  actions.className = 'card-actions';
+  const rightRow = makeEl('diff-right-row');
+  const actions = makeEl('card-actions');
   actions.append(createCopyButton(v.word), createDeleteButton('vocab', index));
-  rightRow.append(title, actions);
+  rightRow.append(makeEl('diff-right', `${v.word}: ${v.meaning}`), actions);
 
-  const example = document.createElement('div');
-  example.className = 'card-note';
-  example.textContent = `"${v.example}"`;
-
-  return [rightRow, example];
+  return [rightRow, makeEl('card-note', `"${v.example}"`)];
 }
 
 function renderTrackerList(container, items, emptyText, highlightFirst, buildBody, offset = 0) {
@@ -597,6 +555,11 @@ async function dispatchChat({ payload, userPreview, audioUrl = null }) {
       if (textEl) textEl.textContent = data.transcript;
     }
 
+    if (data.coaching && userRow) {
+      const bubble = userRow.querySelector('.msg');
+      if (bubble) bubble.appendChild(makeEl('voice-coach', `Voice tip: ${data.coaching}`));
+    }
+
     appendMsg(data.reply, 'ai');
     speak(data.reply);
     loadProgress();
@@ -687,6 +650,29 @@ micBtn.onclick = async () => {
 starterChips.querySelectorAll('.chip-btn').forEach((chip) => {
   chip.onclick = () => sendTextMessage(chip.dataset.prompt, false);
 });
+
+newSessionBtn.onclick = async () => {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  newSessionBtn.disabled = true;
+  try {
+    const res = await fetch('/api/chat/reset', { method: 'POST' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    chatBox.replaceChildren();
+    appendMsg(
+      "Hey, I'm Macvis. Ready to practice? Tell me how your day is going, or pick a starter below to begin.",
+      'ai',
+    );
+    if (starterChips) {
+      starterChips.hidden = false;
+      chatBox.appendChild(starterChips);
+    }
+    userInput.focus();
+  } catch {
+    appendMsg('Could not reset session. Make sure the server is running.', 'ai');
+  } finally {
+    newSessionBtn.disabled = false;
+  }
+};
 
 randomTopicBtn.onclick = () => {
   sendTextMessage(

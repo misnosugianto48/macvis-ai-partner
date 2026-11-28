@@ -1,17 +1,45 @@
 import { logger } from '../utils/logger.js';
 
 const AUDIO_PROMPT =
-  'Listen to Misno\'s spoken English above. Even if you call a tool first, your final text response MUST start on line 1 with: Heard: "<exact word-for-word transcript of what Misno said>", followed by a blank line and your natural podcast-style reply.';
+  'Listen to Misno\'s spoken English above. Even if you call a tool first, your final text response MUST start with:\nHeard: "<exact word-for-word transcript of what Misno said>"\nCoach: "<1 short tip in Indonesian on pronunciation clarity or filler words, or \'Sudah jelas!\' if good>"\n\nThen on a new line, give your natural podcast-style reply.';
 const FALLBACK_REPLY =
   "That's interesting! Tell me a bit more about what you think.";
 
-function extractTranscript(rawText) {
-  const match = rawText.match(/^(?:\*\*)?Heard:(?:\*\*)?\s*(.+?)\s*\n+([\s\S]+)$/i);
-  if (!match) return { reply: rawText };
-  const transcript = match[1].trim().replace(/^"(.*)"$/, '$1').trim();
+function extractVoiceMeta(rawText) {
+  const lines = rawText.split(/\r?\n/);
+  let idx = 0;
+  let transcript;
+  let coaching;
+
+  const stripOuterQuotes = (s) => s.trim().replace(/^"(.*)"$/, '$1').trim();
+
+  while (idx < lines.length) {
+    const line = lines[idx].trim();
+    if (!line) {
+      idx++;
+      continue;
+    }
+    const heardMatch = line.match(/^(?:\*\*)?Heard:(?:\*\*)?\s*(.+)$/i);
+    if (heardMatch && !transcript) {
+      transcript = stripOuterQuotes(heardMatch[1]);
+      idx++;
+      continue;
+    }
+    const coachMatch = line.match(/^(?:\*\*)?Coach:(?:\*\*)?\s*(.+)$/i);
+    if (coachMatch && !coaching) {
+      coaching = stripOuterQuotes(coachMatch[1]);
+      idx++;
+      continue;
+    }
+    break;
+  }
+
+  const reply = lines.slice(idx).join('\n').trim();
+  if (!transcript && !coaching) return { reply: rawText };
   return {
     transcript,
-    reply: match[2].trim(),
+    coaching,
+    reply: reply || FALLBACK_REPLY,
   };
 }
 
@@ -108,17 +136,26 @@ export function createChatService({
       });
     }
 
-    const { reply: replyText, transcript } = audioBase64 && rawText
-      ? extractTranscript(rawText)
-      : { reply: rawText || FALLBACK_REPLY };
+    const { reply: replyText, transcript, coaching } =
+      audioBase64 && rawText
+        ? extractVoiceMeta(rawText)
+        : { reply: rawText || FALLBACK_REPLY };
 
     history = [
       ...nextHistory,
       { role: 'model', parts: [{ text: replyText }] },
     ].slice(-maxHistory);
 
-    return transcript ? { reply: replyText, transcript } : { reply: replyText };
+    const result = { reply: replyText };
+    if (transcript) result.transcript = transcript;
+    if (coaching) result.coaching = coaching;
+    return result;
   }
 
-  return { sendMessage };
+  function reset() {
+    history = [];
+    logger.info('Chat session reset');
+  }
+
+  return { sendMessage, reset };
 }

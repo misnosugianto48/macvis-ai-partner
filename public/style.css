@@ -309,6 +309,17 @@ input::placeholder {
   margin-top: 8px;
 }
 
+.voice-coach {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
 .replay-btn {
   flex-shrink: 0;
   display: inline-flex;

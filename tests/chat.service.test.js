@@ -54,7 +54,7 @@ describe('chatService', () => {
     assert.equal(geminiCalls.length, 2);
   });
 
-  it('handles audioBase64 payload without message text and extracts transcript', async () => {
+  it('handles audioBase64 payload without message text and extracts transcript and coaching', async () => {
     let sentParts;
     const chatService = createChatService({
       mcpService: { getGeminiTools: () => [], callTool: async () => '' },
@@ -66,7 +66,9 @@ describe('chatService', () => {
               {
                 content: {
                   parts: [
-                    { text: '**Heard:** "I go to school yesterday"\n\nNice pronunciation!' },
+                    {
+                      text: '**Heard:** "I go to school yesterday"\n**Coach:** "Kurangi filler \'uh\' dan perjelas akhir kata \'went\'."\n\nNice pronunciation!',
+                    },
                   ],
                 },
               },
@@ -83,6 +85,7 @@ describe('chatService', () => {
     });
 
     assert.equal(result.transcript, 'I go to school yesterday');
+    assert.equal(result.coaching, "Kurangi filler 'uh' dan perjelas akhir kata 'went'.");
     assert.equal(result.reply, 'Nice pronunciation!');
     assert.equal(sentParts[0].inlineData.data, 'ZmFrZWF1ZGlv');
     assert.equal(sentParts[0].inlineData.mimeType, 'audio/webm');

@@ -87,5 +87,10 @@ export function createApiRouter({
     }
   });
 
+  router.post('/chat/reset', (_req, res) => {
+    chatService.reset();
+    res.json({ ok: true });
+  });
+
   return router;
 }

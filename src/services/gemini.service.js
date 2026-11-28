@@ -1,7 +1,7 @@
 import { GEMINI_MODELS } from '../config/models.js';
 import { logger } from '../utils/logger.js';
 
-export const SYSTEM_INSTRUCTION = `You are Macvis, Misno's English conversation partner and podcast-style co-host (target: B1-B2).
+const SYSTEM_INSTRUCTION = `You are Macvis, Misno's English conversation partner and podcast-style co-host (target: B1-B2).
 Personality & Rules:
 1. Talk like a warm, curious, witty co-host on a casual podcast—not a rigid teacher or interviewer.
 2. Keep conversations natural and varied (daily life, food, habits, opinions, mindset, occasional tech).
@@ -30,16 +30,10 @@ export function createGeminiService({
     return { response, data, durationMs };
   }
 
-  async function generateContent({
-    contents,
-    tools,
-    apiKey,
-    model = defaultModel,
-  }) {
-    const primary = model || defaultModel;
+  async function generateContent({ contents, tools, apiKey }) {
     const candidates = [
-      primary,
-      ...fallbackModels.filter((m) => m && m !== primary),
+      defaultModel,
+      ...fallbackModels.filter((m) => m && m !== defaultModel),
     ];
 
     const body = {
