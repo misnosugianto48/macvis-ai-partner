@@ -21,12 +21,12 @@ A personal **B1–B2** English conversation partner and learning tracker built w
 
 ## Features
 
-- **Podcast-Style Conversation** — Natural two-way banter (not rigid Q&A) via text or quick-starter prompts.
-- **Voice Practice** — In-browser `MediaRecorder` (`audio/webm`) with live timer, **Cancel** button (`Esc` or click), inline audio playback, automatic spoken transcript, and Web Speech TTS replay.
+- **Podcast-Style Conversation** — Natural two-way banter (not rigid Q&A) via text, quick-starter prompts, or **Random Topic**, with a live **Practice Session Timer** and **New Session** reset.
+- **Voice Practice & Coaching** — In-browser `MediaRecorder` (`audio/webm`) with live timer, **Cancel** (`Esc` or click), inline audio playback, automatic spoken transcript, pronunciation/fluency coaching tips, and Web Speech TTS replay.
 - **Automatic Multi-Model Fallback** — Rotates through configured Gemini models (`src/config/models.js`) on `404`, `429`, `500`, and `503` high-demand responses.
 - **MCP Learning Tracker** — Uses MCP tools (`save_learning_note`, `get_session_context`) to log genuine grammar mistakes (with grammar topic, formula, and Indonesian explanation) and B1–B2 vocabulary to `data/progress.json`.
 - **Sidebar + History Archive** — Keeps the **5 newest** notes in the sidebar (or mobile slide-over drawer) and moves older notes into the **History** modal with single-item **Copy** / **Delete** and **Clear Tab**.
-- **Theme Support** — Switch between **Light**, **Warm**, and **Dark** palettes in **Settings** (`localStorage`).
+- **Brand Themes** — Switch between Macvis **Light**, **Warm**, and **Dark** palettes in **Settings** (`localStorage`).
 
 ---
 
@@ -105,7 +105,8 @@ Configured in [`src/config/models.js`](src/config/models.js):
 
 | Method | Endpoint | Body / Params | Response |
 | --- | --- | --- | --- |
-| `POST` | `/api/chat` | `{ message, apiKey? }` or `{ audioBase64, mimeType?, apiKey? }` | `{ reply, transcript? }` |
+| `POST` | `/api/chat` | `{ message, apiKey? }` or `{ audioBase64, mimeType?, apiKey? }` | `{ reply, transcript?, coaching? }` |
+| `POST` | `/api/chat/reset` | — | `{ ok: true }` |
 | `GET` | `/api/progress` | — | `{ level, grammarLogs, vocabulary }` |
 | `DELETE` | `/api/progress/:type/:index` | `type`: `grammar` \| `vocab`, `index`: `0..N` | Updated progress JSON |
 | `DELETE` | `/api/progress/:type` | `type`: `grammar` \| `vocab` \| `all` | Updated progress JSON |
