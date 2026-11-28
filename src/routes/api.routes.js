@@ -1,0 +1,91 @@
+import { Router } from 'express';
+import { z } from 'zod';
+
+const chatRequestSchema = z
+  .object({
+    message: z.string().trim().optional(),
+    audioBase64: z.string().min(1).optional(),
+    mimeType: z.string().min(1).optional(),
+    apiKey: z.string().trim().optional(),
+  })
+  .refine((data) => Boolean(data.message || data.audioBase64), {
+    message: 'Message or audio is required.',
+  });
+
+const noteTypeSchema = z.enum(['grammar', 'vocab']);
+const clearTypeSchema = z.enum(['grammar', 'vocab', 'all']);
+const noteIndexSchema = z.coerce.number().int().min(0);
+
+export function createApiRouter({
+  chatService,
+  progressRepository,
+  defaultApiKey = '',
+}) {
+  const router = Router();
+
+  router.get('/progress', async (req, res, next) => {
+    try {
+      const progress = await progressRepository.read();
+      res.json(progress);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/progress/:type/:index', async (req, res, next) => {
+    try {
+      const type = noteTypeSchema.safeParse(req.params.type);
+      const index = noteIndexSchema.safeParse(req.params.index);
+      if (!type.success || !index.success) {
+        return res.status(400).json({ error: 'Invalid note type or index.' });
+      }
+      const updated = await progressRepository.removeNote(type.data, index.data);
+      res.json(updated);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/progress/:type', async (req, res, next) => {
+    try {
+      const type = clearTypeSchema.safeParse(req.params.type);
+      if (!type.success) {
+        return res.status(400).json({ error: 'Invalid note type.' });
+      }
+      const updated = await progressRepository.clearNotes(type.data);
+      res.json(updated);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/chat', async (req, res, next) => {
+    try {
+      const parsed = chatRequestSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res
+          .status(400)
+          .json({ error: parsed.error.issues[0]?.message || 'Invalid request.' });
+      }
+
+      const { message, audioBase64, mimeType, apiKey: clientKey } = parsed.data;
+      const apiKey = clientKey || defaultApiKey;
+
+      if (!apiKey) {
+        return res.status(400).json({ error: 'API Key belum diisi.' });
+      }
+
+      const result = await chatService.sendMessage({
+        message,
+        audioBase64,
+        mimeType,
+        apiKey,
+      });
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+}

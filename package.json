@@ -1,0 +1,26 @@
+{
+  "name": "ai-english-mentor",
+  "version": "1.0.0",
+  "description": "AI English Mentor (B1-B2) using Express, Gemini API, and MCP",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "mcp": "node src/mcp/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "english",
+    "mentor",
+    "gemini",
+    "mcp"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  }
+}

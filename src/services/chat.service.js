@@ -1,0 +1,124 @@
+import { logger } from '../utils/logger.js';
+
+const AUDIO_PROMPT =
+  'Listen to Misno\'s spoken English above. Even if you call a tool first, your final text response MUST start on line 1 with: Heard: "<exact word-for-word transcript of what Misno said>", followed by a blank line and your natural podcast-style reply.';
+const FALLBACK_REPLY =
+  "That's interesting! Tell me a bit more about what you think.";
+
+function extractTranscript(rawText) {
+  const match = rawText.match(/^(?:\*\*)?Heard:(?:\*\*)?\s*(.+?)\s*\n+([\s\S]+)$/i);
+  if (!match) return { reply: rawText };
+  const transcript = match[1].trim().replace(/^"(.*)"$/, '$1').trim();
+  return {
+    transcript,
+    reply: match[2].trim(),
+  };
+}
+
+export function createChatService({
+  geminiService,
+  mcpService,
+  maxHistory = 10,
+  maxToolRounds = 3,
+}) {
+  let history = [];
+
+  function buildUserParts({ message, audioBase64, mimeType = 'audio/webm' }) {
+    if (audioBase64) {
+      return [
+        { inlineData: { mimeType, data: audioBase64 } },
+        { text: AUDIO_PROMPT },
+      ];
+    }
+
+    const trimmed = typeof message === 'string' ? message.trim() : '';
+    if (trimmed) {
+      return [{ text: trimmed }];
+    }
+
+    const err = new Error('Message or audio is required.');
+    err.status = 400;
+    throw err;
+  }
+
+  async function sendMessage({ message, audioBase64, mimeType, apiKey }) {
+    const userParts = buildUserParts({ message, audioBase64, mimeType });
+    const nextHistory = [...history, { role: 'user', parts: userParts }].slice(
+      -maxHistory,
+    );
+
+    logger.info('Processing chat message', {
+      mode: audioBase64 ? 'audio' : 'text',
+      historySize: nextHistory.length,
+    });
+
+    let workingContents = [...nextHistory];
+    let candidate;
+    let finishReason;
+
+    for (let round = 0; round <= maxToolRounds; round++) {
+      const data = await geminiService.generateContent({
+        contents: workingContents,
+        tools: round < maxToolRounds ? mcpService.getGeminiTools() : undefined,
+        apiKey,
+      });
+
+      const firstCandidate = data.candidates?.[0];
+      finishReason = firstCandidate?.finishReason;
+      candidate = firstCandidate?.content;
+      const functionCalls = (candidate?.parts || []).filter(
+        (p) => p.functionCall,
+      );
+
+      if (functionCalls.length === 0) break;
+
+      const functionResponses = await Promise.all(
+        functionCalls.map(async ({ functionCall }) => {
+          const result = await mcpService.callTool(
+            functionCall.name,
+            functionCall.args,
+          );
+          return {
+            functionResponse: {
+              name: functionCall.name,
+              response: { result },
+            },
+          };
+        }),
+      );
+
+      workingContents = [
+        ...workingContents,
+        candidate,
+        { role: 'user', parts: functionResponses },
+      ];
+    }
+
+    const rawText = (candidate?.parts || [])
+      .filter((p) => p.text && !p.thought)
+      .map((p) => p.text)
+      .join('')
+      .trim();
+
+    if (!rawText) {
+      logger.warn('Model returned no text, using fallback reply', {
+        finishReason,
+        partsCount: candidate?.parts?.length || 0,
+        partKeys: (candidate?.parts || []).map((p) => Object.keys(p)),
+      });
+    }
+
+    const { reply: replyText, transcript } = audioBase64 && rawText
+      ? extractTranscript(rawText)
+      : { reply: rawText || FALLBACK_REPLY };
+
+    history = [
+      ...nextHistory,
+      { role: 'model', parts: [{ text: replyText }] },
+    ].slice(-maxHistory);
+
+    return transcript ? { reply: replyText, transcript } : { reply: replyText };
+  }
+
+  return { sendMessage };
+}
