@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Macvis - AI English Mentor (B1-B2)</title>
+    <link rel="icon" type="image/png" href="images/MACVIS%20AI%20Waveform%20Logo.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -11,7 +12,14 @@
       <main class="chat-panel">
         <header class="top-bar">
           <div class="brand">
-            <h1>Macvis</h1>
+            <img
+              src="images/MACVIS%20AI%20Waveform%20Logo.png"
+              alt="Macvis"
+              class="brand-logo"
+              width="80"
+              height="44"
+            />
+            <h1 class="sr-only">Macvis</h1>
             <span class="level-label">B1-B2</span>
             <span id="sessionTimer" class="session-timer" title="Practice session duration">00:00</span>
           </div>
@@ -24,57 +32,6 @@
               title="Clear conversation context and start fresh"
             >
               New Session
-            </button>
-
-            <button
-              type="button"
-              id="randomTopicBtn"
-              class="btn btn-secondary"
-              title="Switch to a random casual topic"
-            >
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <polyline points="16 3 21 3 21 8" />
-                <line x1="4" y1="20" x2="21" y2="3" />
-                <polyline points="21 16 21 21 16 21" />
-                <line x1="15" y1="15" x2="21" y2="21" />
-                <line x1="4" y1="4" x2="9" y2="9" />
-              </svg>
-              <span>Random Topic</span>
-            </button>
-
-            <button
-              type="button"
-              id="voiceToggleBtn"
-              class="btn btn-secondary active"
-              aria-pressed="true"
-              title="Toggle spoken AI replies"
-            >
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-              <span id="voiceLabel">Voice: On</span>
             </button>
 
             <button
@@ -177,6 +134,7 @@
             class="btn btn-secondary mic-btn"
             aria-label="Start voice recording"
             aria-pressed="false"
+            title="Speak in English"
           >
             <svg
               aria-hidden="true"
@@ -194,6 +152,58 @@
               <line x1="12" x2="12" y1="19" y2="22" />
             </svg>
             <span id="micLabel" class="sr-only">Record</span>
+          </button>
+
+          <button
+            type="button"
+            id="voiceToggleBtn"
+            class="btn btn-icon active"
+            aria-pressed="true"
+            aria-label="Toggle spoken AI replies"
+            title="Voice replies: On"
+          >
+            <svg
+              aria-hidden="true"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <span id="voiceLabel" class="sr-only">Voice: On</span>
+          </button>
+
+          <button
+            type="button"
+            id="randomTopicBtn"
+            class="btn btn-icon"
+            aria-label="Switch to a random casual topic"
+            title="Random Topic"
+          >
+            <svg
+              aria-hidden="true"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="16 3 21 3 21 8" />
+              <line x1="4" y1="20" x2="21" y2="3" />
+              <polyline points="21 16 21 21 16 21" />
+              <line x1="15" y1="15" x2="21" y2="21" />
+              <line x1="4" y1="4" x2="9" y2="9" />
+            </svg>
           </button>
 
           <div id="recordingStatus" class="recording-status" hidden>
@@ -459,22 +469,22 @@
             <div class="palette-options" role="radiogroup" aria-label="Color palette">
               <button type="button" class="palette-btn active" data-palette-choice="light" aria-pressed="true">
                 <span class="swatch-pair" aria-hidden="true">
-                  <span style="background:#ffffff"></span>
-                  <span style="background:#18181b"></span>
+                  <span style="background:#061a33"></span>
+                  <span style="background:#007c8c"></span>
                 </span>
                 <span>Light</span>
               </button>
               <button type="button" class="palette-btn" data-palette-choice="warm" aria-pressed="false">
                 <span class="swatch-pair" aria-hidden="true">
-                  <span style="background:#f6f1ea"></span>
-                  <span style="background:#854d0e"></span>
+                  <span style="background:#f6f2ea"></span>
+                  <span style="background:#007c8c"></span>
                 </span>
                 <span>Warm</span>
               </button>
               <button type="button" class="palette-btn" data-palette-choice="dark" aria-pressed="false">
                 <span class="swatch-pair" aria-hidden="true">
-                  <span style="background:#12151c"></span>
-                  <span style="background:#7dd3fc"></span>
+                  <span style="background:#051122"></span>
+                  <span style="background:#00c4cc"></span>
                 </span>
                 <span>Dark</span>
               </button>

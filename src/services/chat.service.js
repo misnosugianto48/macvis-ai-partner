@@ -6,40 +6,31 @@ const FALLBACK_REPLY =
   "That's interesting! Tell me a bit more about what you think.";
 
 function extractVoiceMeta(rawText) {
-  const lines = rawText.split(/\r?\n/);
-  let idx = 0;
+  let rest = rawText.trim();
   let transcript;
   let coaching;
 
-  const stripOuterQuotes = (s) => s.trim().replace(/^"(.*)"$/, '$1').trim();
-
-  while (idx < lines.length) {
-    const line = lines[idx].trim();
-    if (!line) {
-      idx++;
-      continue;
-    }
-    const heardMatch = line.match(/^(?:\*\*)?Heard:(?:\*\*)?\s*(.+)$/i);
-    if (heardMatch && !transcript) {
-      transcript = stripOuterQuotes(heardMatch[1]);
-      idx++;
-      continue;
-    }
-    const coachMatch = line.match(/^(?:\*\*)?Coach:(?:\*\*)?\s*(.+)$/i);
-    if (coachMatch && !coaching) {
-      coaching = stripOuterQuotes(coachMatch[1]);
-      idx++;
-      continue;
-    }
-    break;
+  const heardMatch = rest.match(
+    /^(?:\*\*)?Heard:(?:\*\*)?\s*(?:"([^"]*)"|([^\n]+?)(?=\s+(?:\*\*)?Coach:|\s*\n|$))/i,
+  );
+  if (heardMatch) {
+    transcript = (heardMatch[1] ?? heardMatch[2]).trim();
+    rest = rest.slice(heardMatch[0].length).trim();
   }
 
-  const reply = lines.slice(idx).join('\n').trim();
+  const coachMatch = rest.match(
+    /^(?:\*\*)?Coach:(?:\*\*)?\s*(?:"([^"]*)"|([^\n]+?)(?=\s*\n|$))/i,
+  );
+  if (coachMatch) {
+    coaching = (coachMatch[1] ?? coachMatch[2]).trim();
+    rest = rest.slice(coachMatch[0].length).trim();
+  }
+
   if (!transcript && !coaching) return { reply: rawText };
   return {
     transcript,
     coaching,
-    reply: reply || FALLBACK_REPLY,
+    reply: rest || FALLBACK_REPLY,
   };
 }
 

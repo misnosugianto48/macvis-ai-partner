@@ -319,6 +319,7 @@ bindTabs(archiveTabGrammar, archiveTabVocab, archiveGrammarPanel, archiveVocabPa
 voiceToggleBtn.onclick = () => {
   voiceEnabled = !voiceEnabled;
   voiceLabel.textContent = voiceEnabled ? 'Voice: On' : 'Voice: Off';
+  voiceToggleBtn.title = voiceEnabled ? 'Voice replies: On' : 'Voice replies: Off';
   voiceToggleBtn.classList.toggle('active', voiceEnabled);
   voiceToggleBtn.setAttribute('aria-pressed', String(voiceEnabled));
   if (!voiceEnabled && 'speechSynthesis' in window) {

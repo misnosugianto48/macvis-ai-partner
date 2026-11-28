@@ -91,6 +91,36 @@ describe('chatService', () => {
     assert.equal(sentParts[0].inlineData.mimeType, 'audio/webm');
   });
 
+  it('extracts Heard and Coach even when Gemini returns them on a single line', async () => {
+    const chatService = createChatService({
+      mcpService: { getGeminiTools: () => [], callTool: async () => '' },
+      geminiService: {
+        generateContent: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: 'Heard: "test" Coach: "Sudah jelas!" Test received loud and clear!',
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      },
+    });
+
+    const result = await chatService.sendMessage({
+      audioBase64: 'ZmFrZWF1ZGlv',
+      apiKey: 'test-key',
+    });
+
+    assert.equal(result.transcript, 'test');
+    assert.equal(result.coaching, 'Sudah jelas!');
+    assert.equal(result.reply, 'Test received loud and clear!');
+  });
+
   it('rejects empty input with 400 status', async () => {
     const chatService = createChatService({
       mcpService: { getGeminiTools: () => [], callTool: async () => '' },
