@@ -15,10 +15,15 @@ const chatRequestSchema = z
 const noteTypeSchema = z.enum(['grammar', 'vocab']);
 const clearTypeSchema = z.enum(['grammar', 'vocab', 'all']);
 const noteIndexSchema = z.coerce.number().int().min(0);
+const ttsRequestSchema = z.object({
+  text: z.string().trim().min(1, 'Text is required.').max(2000),
+  voice: z.string().trim().min(1).optional(),
+});
 
 export function createApiRouter({
   chatService,
   progressRepository,
+  ttsService,
   defaultApiKey = '',
 }) {
   const router = Router();
@@ -90,6 +95,22 @@ export function createApiRouter({
   router.post('/chat/reset', (_req, res) => {
     chatService.reset();
     res.json({ ok: true });
+  });
+
+  router.post('/tts', async (req, res, next) => {
+    try {
+      const parsed = ttsRequestSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res
+          .status(400)
+          .json({ error: parsed.error.issues[0]?.message || 'Invalid request.' });
+      }
+      const audioBuffer = await ttsService.synthesize(parsed.data);
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.send(audioBuffer);
+    } catch (err) {
+      next(err);
+    }
   });
 
   return router;

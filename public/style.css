@@ -750,6 +750,22 @@ input::placeholder {
   font-weight: 600;
 }
 
+.field-select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.875rem;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  min-height: 44px;
+}
+
+.field-select:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
 .field-group {
   display: flex;
   flex-direction: column;

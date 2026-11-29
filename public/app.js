@@ -18,6 +18,7 @@ const settingsBtn = document.getElementById('settingsBtn');
 const settingsModal = document.getElementById('settingsModal');
 const closeSettingsBtn = document.getElementById('closeSettingsBtn');
 const settingsForm = document.getElementById('settingsForm');
+const voiceSelect = document.getElementById('voiceSelect');
 const apiKeyInput = document.getElementById('apiKey');
 const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
 const paletteButtons = document.querySelectorAll('[data-palette-choice]');
@@ -73,6 +74,9 @@ const cancelConfirmBtn = document.getElementById('cancelConfirmBtn');
 const acceptConfirmBtn = document.getElementById('acceptConfirmBtn');
 
 let voiceEnabled = true;
+let activeAudio = null;
+let activeAudioUrl = null;
+let ttsRequestId = 0;
 let mediaRecorder = null;
 let audioChunks = [];
 let isRecording = false;
@@ -91,14 +95,70 @@ let latestVocabKey = null;
 let hasLoadedOnce = false;
 
 apiKeyInput.value = localStorage.getItem('gemini_key') || '';
+const savedVoice = localStorage.getItem('mentor_voice');
+if (savedVoice && [...voiceSelect.options].some((o) => o.value === savedVoice)) {
+  voiceSelect.value = savedVoice;
+}
+voiceSelect.addEventListener('change', () => {
+  localStorage.setItem('mentor_voice', voiceSelect.value);
+});
 
-function speak(text) {
-  if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
-  speechSynthesis.cancel();
+function stopSpeaking() {
+  ttsRequestId += 1;
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio = null;
+  }
+  if (activeAudioUrl) {
+    URL.revokeObjectURL(activeAudioUrl);
+    activeAudioUrl = null;
+  }
+  if ('speechSynthesis' in window) {
+    speechSynthesis.cancel();
+  }
+}
+
+function speakBrowserFallback(text) {
+  if (!('speechSynthesis' in window)) return;
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'en-US';
   utterance.rate = 0.95;
   speechSynthesis.speak(utterance);
+}
+
+async function speak(text) {
+  if (!voiceEnabled || !text) return;
+  stopSpeaking();
+  const currentRequest = ttsRequestId;
+
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, voice: voiceSelect.value }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const blob = await res.blob();
+    if (currentRequest !== ttsRequestId || !voiceEnabled) return;
+
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    activeAudio = audio;
+    activeAudioUrl = url;
+    audio.onended = () => {
+      if (activeAudioUrl === url) {
+        URL.revokeObjectURL(url);
+        activeAudioUrl = null;
+        activeAudio = null;
+      }
+    };
+    await audio.play();
+  } catch {
+    if (currentRequest === ttsRequestId && voiceEnabled) {
+      speakBrowserFallback(text);
+    }
+  }
 }
 
 function createReplayButton(text) {
@@ -117,11 +177,14 @@ function createReplayButton(text) {
   return btn;
 }
 
+const WELCOME_TEXT =
+  chatBox.querySelector('.msg.ai .msg-text')?.textContent.trim() ||
+  "Hey, I'm Macvis. Ready to practice?";
+
 // Wire replay button on the initial welcome message
 const initialReplay = chatBox.querySelector('.replay-btn');
 if (initialReplay) {
-  const welcomeText = chatBox.querySelector('.msg.ai .msg-text')?.textContent.trim();
-  initialReplay.replaceWith(createReplayButton(welcomeText));
+  initialReplay.replaceWith(createReplayButton(WELCOME_TEXT));
 }
 
 function appendMsg(text, sender, audioUrl = null) {
@@ -322,8 +385,8 @@ voiceToggleBtn.onclick = () => {
   voiceToggleBtn.title = voiceEnabled ? 'Voice replies: On' : 'Voice replies: Off';
   voiceToggleBtn.classList.toggle('active', voiceEnabled);
   voiceToggleBtn.setAttribute('aria-pressed', String(voiceEnabled));
-  if (!voiceEnabled && 'speechSynthesis' in window) {
-    speechSynthesis.cancel();
+  if (!voiceEnabled) {
+    stopSpeaking();
   }
 };
 
@@ -660,7 +723,7 @@ starterChips.querySelectorAll('.chip-btn').forEach((chip) => {
 });
 
 newSessionBtn.onclick = async () => {
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  stopSpeaking();
   newSessionBtn.disabled = true;
   try {
     const res = await fetch('/api/chat/reset', { method: 'POST' });
@@ -668,10 +731,7 @@ newSessionBtn.onclick = async () => {
     sessionSeconds = 0;
     sessionTimer.textContent = '00:00';
     chatBox.replaceChildren();
-    appendMsg(
-      "Hey, I'm Macvis. Ready to practice? Tell me how your day is going, or pick a starter below to begin.",
-      'ai',
-    );
+    appendMsg(WELCOME_TEXT, 'ai');
     if (starterChips) {
       starterChips.hidden = false;
       chatBox.appendChild(starterChips);

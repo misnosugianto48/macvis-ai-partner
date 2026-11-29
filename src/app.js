@@ -5,6 +5,7 @@ import { logger } from './utils/logger.js';
 export function createApp({
   chatService,
   progressRepository,
+  ttsService,
   publicDir,
   defaultApiKey,
 }) {
@@ -15,7 +16,12 @@ export function createApp({
 
   app.use(
     '/api',
-    createApiRouter({ chatService, progressRepository, defaultApiKey }),
+    createApiRouter({
+      chatService,
+      progressRepository,
+      ttsService,
+      defaultApiKey,
+    }),
   );
 
   app.use((err, req, res, _next) => {

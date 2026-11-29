@@ -26,6 +26,9 @@ describe('API routes (Zod validation)', () => {
         removeNote: async (type, index) => ({ removed: { type, index }, grammarLogs: [], vocabulary: [] }),
         clearNotes: async (type) => ({ cleared: type, grammarLogs: [], vocabulary: [] }),
       },
+      ttsService: {
+        synthesize: async ({ text }) => Buffer.from(`audio:${text}`),
+      },
       publicDir: 'public',
       defaultApiKey,
     });
@@ -90,5 +93,24 @@ describe('API routes (Zod validation)', () => {
     assert.equal(res.status, 200);
     assert.equal((await res.json()).ok, true);
     assert.equal(wasReset(), true);
+  });
+
+  it('validates and returns audio/mpeg on POST /api/tts', async () => {
+    const { baseUrl } = await startTestApp();
+    const bad = await fetch(`${baseUrl}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: '   ' }),
+    });
+    assert.equal(bad.status, 400);
+
+    const ok = await fetch(`${baseUrl}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'Hello Macvis' }),
+    });
+    assert.equal(ok.status, 200);
+    assert.match(ok.headers.get('content-type'), /audio\/mpeg/);
+    assert.equal(await ok.text(), 'audio:Hello Macvis');
   });
 });
