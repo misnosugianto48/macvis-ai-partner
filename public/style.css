@@ -318,8 +318,34 @@ input::placeholder {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.msg-main {
+  display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
+  width: 100%;
+}
+
+.msg-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.msg-translation {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.msg-translation[hidden] {
+  display: none;
 }
 
 .msg.user {
@@ -357,14 +383,23 @@ input::placeholder {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
+  min-width: 28px;
   height: 28px;
+  padding: 0 6px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.replay-btn.active {
+  color: var(--accent-soft-ink);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
 
 .replay-btn:hover {

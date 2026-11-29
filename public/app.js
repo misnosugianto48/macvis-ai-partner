@@ -126,8 +126,8 @@ function speakBrowserFallback(text) {
   speechSynthesis.speak(utterance);
 }
 
-async function speak(text) {
-  if (!voiceEnabled || !text) return;
+async function speak(text, { force = false } = {}) {
+  if ((!voiceEnabled && !force) || !text) return;
   stopSpeaking();
   const currentRequest = ttsRequestId;
 
@@ -140,7 +140,7 @@ async function speak(text) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const blob = await res.blob();
-    if (currentRequest !== ttsRequestId || !voiceEnabled) return;
+    if (currentRequest !== ttsRequestId || (!voiceEnabled && !force)) return;
 
     const url = URL.createObjectURL(blob);
     const audio = new Audio(url);
@@ -155,7 +155,7 @@ async function speak(text) {
     };
     await audio.play();
   } catch {
-    if (currentRequest === ttsRequestId && voiceEnabled) {
+    if (currentRequest === ttsRequestId && (voiceEnabled || force)) {
       speakBrowserFallback(text);
     }
   }
@@ -168,12 +168,49 @@ function createReplayButton(text) {
   btn.setAttribute('aria-label', 'Replay audio');
   btn.title = 'Replay audio';
   btn.innerHTML = `<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`;
-  btn.onclick = () => {
-    const prevVoice = voiceEnabled;
-    voiceEnabled = true;
-    speak(text);
-    voiceEnabled = prevVoice;
+  btn.onclick = () => speak(text, { force: true });
+  return btn;
+}
+
+function createTranslateButton(text, bubble) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'replay-btn';
+  btn.textContent = 'ID';
+  btn.setAttribute('aria-label', 'Translate to Indonesian');
+  btn.title = 'Translate to Indonesian';
+
+  btn.onclick = async () => {
+    const existing = bubble.querySelector('.msg-translation');
+    if (existing) {
+      existing.hidden = !existing.hidden;
+      btn.classList.toggle('active', !existing.hidden);
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '...';
+    try {
+      const res = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+
+      const box = makeEl('msg-translation', data.translation);
+      bubble.appendChild(box);
+      btn.classList.add('active');
+    } catch {
+      const box = makeEl('msg-translation', 'Translation unavailable. Try again.');
+      bubble.appendChild(box);
+    } finally {
+      btn.textContent = 'ID';
+      btn.disabled = false;
+    }
   };
+
   return btn;
 }
 
@@ -181,10 +218,22 @@ const WELCOME_TEXT =
   chatBox.querySelector('.msg.ai .msg-text')?.textContent.trim() ||
   "Hey, I'm Macvis. Ready to practice?";
 
-// Wire replay button on the initial welcome message
-const initialReplay = chatBox.querySelector('.replay-btn');
-if (initialReplay) {
-  initialReplay.replaceWith(createReplayButton(WELCOME_TEXT));
+function buildAiBubble(bubble, text) {
+  bubble.replaceChildren();
+  const main = makeEl('msg-main');
+  const p = document.createElement('p');
+  p.className = 'msg-text';
+  p.textContent = text;
+
+  const actions = makeEl('msg-actions');
+  actions.append(createTranslateButton(text, bubble), createReplayButton(text));
+  main.append(p, actions);
+  bubble.appendChild(main);
+}
+
+const initialAiBubble = chatBox.querySelector('.msg.ai');
+if (initialAiBubble) {
+  buildAiBubble(initialAiBubble, WELCOME_TEXT);
 }
 
 function appendMsg(text, sender, audioUrl = null) {
@@ -194,10 +243,14 @@ function appendMsg(text, sender, audioUrl = null) {
   const bubble = document.createElement('div');
   bubble.className = `msg ${sender}`;
 
-  const p = document.createElement('p');
-  p.className = 'msg-text';
-  p.textContent = text;
-  bubble.appendChild(p);
+  if (sender === 'ai') {
+    buildAiBubble(bubble, text);
+  } else {
+    const p = document.createElement('p');
+    p.className = 'msg-text';
+    p.textContent = text;
+    bubble.appendChild(p);
+  }
 
   if (audioUrl) {
     const audio = document.createElement('audio');
@@ -206,10 +259,6 @@ function appendMsg(text, sender, audioUrl = null) {
     audio.preload = 'metadata';
     audio.src = audioUrl;
     bubble.appendChild(audio);
-  }
-
-  if (sender === 'ai') {
-    bubble.appendChild(createReplayButton(text));
   }
 
   row.appendChild(bubble);

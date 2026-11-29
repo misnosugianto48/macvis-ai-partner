@@ -26,6 +26,7 @@ A personal **B1–B2** English conversation partner and learning tracker built w
 - **Podcast-Style Conversation** — Natural two-way banter (not rigid Q&A) via text, quick-starter prompts, or **Random Topic**, with a live **Practice Session Timer** and **New Session** reset.
 - **Voice Practice & Coaching** — In-browser `MediaRecorder` (`audio/webm`) with live timer, **Cancel** (`Esc` or click), inline audio playback, automatic spoken transcript, and pronunciation/fluency coaching tips.
 - **Neural Edge TTS + Fallback** — Speaks replies using `msedge-tts` (`en-US-GuyNeural`, `Aria`, `Jenny`, `en-GB-RyanNeural`, `Sonia` selectable in **Settings**), strips Markdown symbols before synthesis, and automatically falls back to browser `speechSynthesis` if offline.
+- **Zero-Token Translation (`EN -> ID`)** — Every Macvis message has an **ID** translate button (`POST /api/translate`) using Google Translate with MyMemory fallback (no Gemini tokens used, cached per bubble).
 - **Automatic Multi-Model Fallback** — Rotates through configured Gemini models (`src/config/models.js`) on `404`, `429`, `500`, and `503` high-demand responses.
 - **MCP Learning Tracker** — Uses MCP tools (`save_learning_note`, `get_session_context`) to log genuine grammar mistakes (with grammar topic, formula, and Indonesian explanation) and B1–B2 vocabulary to `data/progress.json`.
 - **Sidebar + History Archive** — Keeps the **5 newest** notes in the sidebar (or mobile slide-over drawer) and moves older notes into the **History** modal with single-item **Copy** / **Delete** and **Clear Tab**.
@@ -39,6 +40,7 @@ A personal **B1–B2** English conversation partner and learning tracker built w
 flowchart LR
   UI["Web UI (Vanilla HTML/CSS/JS)"] -->|POST /api/chat| API["Express Router (Zod)"]
   UI -->|POST /api/tts| TTS["TTS Service (msedge-tts)"]
+  UI -->|POST /api/translate| TR["Translate Service (Google + MyMemory)"]
   UI -->|GET / DELETE /api/progress| Repo["Progress Repository (data/progress.json)"]
   API --> Chat["Chat Service (History + Tool Loop)"]
   Chat --> Gemini["Gemini Service (Auto Fallback)"]
@@ -112,6 +114,7 @@ Configured in [`src/config/models.js`](src/config/models.js):
 | `POST` | `/api/chat` | `{ message, apiKey? }` or `{ audioBase64, mimeType?, apiKey? }` | `{ reply, transcript?, coaching? }` |
 | `POST` | `/api/chat/reset` | — | `{ ok: true }` |
 | `POST` | `/api/tts` | `{ text, voice? }` | `audio/mpeg` stream |
+| `POST` | `/api/translate` | `{ text, from?, to? }` | `{ translation }` |
 | `GET` | `/api/progress` | — | `{ level, grammarLogs, vocabulary }` |
 | `DELETE` | `/api/progress/:type/:index` | `type`: `grammar` \| `vocab`, `index`: `0..N` | Updated progress JSON |
 | `DELETE` | `/api/progress/:type` | `type`: `grammar` \| `vocab` \| `all` | Updated progress JSON |
@@ -146,6 +149,7 @@ Covers API route Zod validation, chat service MCP tool-call loop & audio transcr
 │   │   ├── chat.service.js         # Sliding-window history, transcript parser & MCP loop
 │   │   ├── gemini.service.js       # Gemini HTTP client + fallback handler
 │   │   ├── mcp.service.js          # MCP stdio client + schema sanitizer
+│   │   ├── translate.service.js    # Zero-token EN->ID translator + fallback
 │   │   └── tts.service.js          # Edge TTS synthesizer + voice fallback
 │   ├── utils/
 │   │   └── logger.js               # Structured timestamped logger

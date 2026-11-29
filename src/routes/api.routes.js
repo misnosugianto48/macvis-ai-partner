@@ -19,11 +19,17 @@ const ttsRequestSchema = z.object({
   text: z.string().trim().min(1, 'Text is required.').max(2000),
   voice: z.string().trim().min(1).optional(),
 });
+const translateRequestSchema = z.object({
+  text: z.string().trim().min(1, 'Text is required.').max(2000),
+  from: z.string().trim().min(2).max(10).optional(),
+  to: z.string().trim().min(2).max(10).optional(),
+});
 
 export function createApiRouter({
   chatService,
   progressRepository,
   ttsService,
+  translateService,
   defaultApiKey = '',
 }) {
   const router = Router();
@@ -108,6 +114,21 @@ export function createApiRouter({
       const audioBuffer = await ttsService.synthesize(parsed.data);
       res.setHeader('Content-Type', 'audio/mpeg');
       res.send(audioBuffer);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/translate', async (req, res, next) => {
+    try {
+      const parsed = translateRequestSchema.safeParse(req.body || {});
+      if (!parsed.success) {
+        return res
+          .status(400)
+          .json({ error: parsed.error.issues[0]?.message || 'Invalid request.' });
+      }
+      const translation = await translateService.translate(parsed.data);
+      res.json({ translation });
     } catch (err) {
       next(err);
     }

@@ -4,6 +4,7 @@ import { createProgressRepository } from './repositories/progress.repository.js'
 import { createChatService } from './services/chat.service.js';
 import { createGeminiService } from './services/gemini.service.js';
 import { createMcpService } from './services/mcp.service.js';
+import { createTranslateService } from './services/translate.service.js';
 import { createTtsService } from './services/tts.service.js';
 import { logger } from './utils/logger.js';
 
@@ -11,6 +12,7 @@ const progressRepository = createProgressRepository(config.dataFile);
 const mcpService = createMcpService({ serverPath: config.mcpServerPath });
 const geminiService = createGeminiService();
 const ttsService = createTtsService();
+const translateService = createTranslateService();
 const chatService = createChatService({
   geminiService,
   mcpService,
@@ -24,6 +26,7 @@ const app = createApp({
   chatService,
   progressRepository,
   ttsService,
+  translateService,
   publicDir: config.publicDir,
   defaultApiKey: config.geminiApiKey,
 });

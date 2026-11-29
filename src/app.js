@@ -6,6 +6,7 @@ export function createApp({
   chatService,
   progressRepository,
   ttsService,
+  translateService,
   publicDir,
   defaultApiKey,
 }) {
@@ -20,6 +21,7 @@ export function createApp({
       chatService,
       progressRepository,
       ttsService,
+      translateService,
       defaultApiKey,
     }),
   );
