@@ -4,8 +4,9 @@ import { describe, it } from 'node:test';
 import { createTtsService, DEFAULT_TTS_VOICE } from '../src/services/tts.service.js';
 
 describe('ttsService', () => {
-  it('synthesizes text into an mp3 buffer and closes client', async () => {
+  it('synthesizes text into an mp3 buffer, strips markdown, and closes client', async () => {
     let usedVoice;
+    let spokenInput;
     let closed = false;
 
     const ttsService = createTtsService({
@@ -13,17 +14,21 @@ describe('ttsService', () => {
         setMetadata: async (voice) => {
           usedVoice = voice;
         },
-        toStream: () => ({
-          audioStream: Readable.from([Buffer.from('mp3-'), Buffer.from('data')]),
-        }),
+        toStream: (input) => {
+          spokenInput = input;
+          return {
+            audioStream: Readable.from([Buffer.from('mp3-'), Buffer.from('data')]),
+          };
+        },
         close: () => {
           closed = true;
         },
       }),
     });
 
-    const buf = await ttsService.synthesize({ text: 'Hello Macvis' });
+    const buf = await ttsService.synthesize({ text: 'Just **grab a quick bite**!' });
     assert.equal(usedVoice, DEFAULT_TTS_VOICE);
+    assert.equal(spokenInput, 'Just grab a quick bite!');
     assert.equal(buf.toString(), 'mp3-data');
     assert.equal(closed, true);
   });

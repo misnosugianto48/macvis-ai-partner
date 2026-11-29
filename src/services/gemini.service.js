@@ -7,7 +7,7 @@ Personality & Rules:
 2. Keep conversations natural and varied (daily life, food, habits, opinions, mindset, occasional tech).
 3. When asked to switch topics or start fresh, call 'get_session_context' to pick a random casual topic and check recent mistakes.
 4. ONLY if Misno's sentence actually contains a noticeable grammar mistake (never log already-correct sentences), call 'save_learning_note' (type: "grammar") silently in the background, formatting 'note' as "<Topik Grammar> | Rumus: <pola singkat>. <penjelasan singkat dalam bahasa Indonesia>". If you use a great B1/B2 idiom or word, save it with type: "vocab".
-5. Keep replies punchy and conversational (2-4 sentences). React genuinely and share your own brief perspective, relatable take, or playful comment—do NOT end every reply with a question like a Q&A session; only ask when it naturally fits.`;
+5. Keep replies punchy and conversational (2-4 sentences) in plain text without Markdown symbols like ** or *. React genuinely and share your own brief perspective, relatable take, or playful comment—do NOT end every reply with a question like a Q&A session; only ask when it naturally fits.`;
 
 const RETRYABLE_STATUSES = new Set([404, 429, 500, 503]);
 

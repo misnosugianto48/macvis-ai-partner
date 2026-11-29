@@ -120,7 +120,7 @@ function stopSpeaking() {
 
 function speakBrowserFallback(text) {
   if (!('speechSynthesis' in window)) return;
-  const utterance = new SpeechSynthesisUtterance(text);
+  const utterance = new SpeechSynthesisUtterance(text.replace(/[*_`~]/g, ''));
   utterance.lang = 'en-US';
   utterance.rate = 0.95;
   speechSynthesis.speak(utterance);

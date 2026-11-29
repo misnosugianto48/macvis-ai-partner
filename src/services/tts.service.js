@@ -4,6 +4,15 @@ import { logger } from '../utils/logger.js';
 
 export const DEFAULT_TTS_VOICE = 'en-US-GuyNeural';
 
+export function cleanTextForSpeech(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\*(.+?)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/[*_~]/g, '')
+    .trim();
+}
+
 export function createTtsService({
   createClient = () => new MsEdgeTTS(),
   timeoutMs = 10000,
@@ -39,15 +48,16 @@ export function createTtsService({
 
   async function synthesize({ text, voice = DEFAULT_TTS_VOICE }) {
     const targetVoice = voice || DEFAULT_TTS_VOICE;
+    const spokenText = cleanTextForSpeech(text) || text;
     try {
-      return await synthesizeWithVoice(text, targetVoice);
+      return await synthesizeWithVoice(spokenText, targetVoice);
     } catch (err) {
       if (targetVoice === DEFAULT_TTS_VOICE) throw err;
       logger.warn('TTS voice failed, falling back to default', {
         failedVoice: targetVoice,
         fallbackVoice: DEFAULT_TTS_VOICE,
       });
-      return synthesizeWithVoice(text, DEFAULT_TTS_VOICE);
+      return synthesizeWithVoice(spokenText, DEFAULT_TTS_VOICE);
     }
   }
 
