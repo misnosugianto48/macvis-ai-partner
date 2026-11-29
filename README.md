@@ -1,5 +1,7 @@
 # Macvis — AI English Mentor
 
+![Macvis AI Waveform Logo](public/images/MACVIS%20AI%20Waveform%20Logo.png)
+
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![Express](https://img.shields.io/badge/Express-5.x-000000?logo=express&logoColor=white)](https://expressjs.com/) [![MCP](https://img.shields.io/badge/MCP-SDK%201.x-1f2937)](https://modelcontextprotocol.io/) [![Gemini API](https://img.shields.io/badge/Gemini-API-4285F4?logo=googlegemini&logoColor=white)](https://ai.google.dev/) [![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](LICENSE)
 
 A personal **B1–B2** English conversation partner and learning tracker built with **Node.js**, **Express**, **Gemini API**, and **Model Context Protocol (MCP)**. Macvis acts like a casual podcast co-host while silently tracking your grammar mistakes and new vocabulary in the background.
