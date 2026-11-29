@@ -24,7 +24,8 @@ A personal **B1–B2** English conversation partner and learning tracker built w
 ## Features
 
 - **Podcast-Style Conversation** — Natural two-way banter (not rigid Q&A) via text, quick-starter prompts, or **Random Topic**, with a live **Practice Session Timer** and **New Session** reset.
-- **Voice Practice & Coaching** — In-browser `MediaRecorder` (`audio/webm`) with live timer, **Cancel** (`Esc` or click), inline audio playback, automatic spoken transcript, pronunciation/fluency coaching tips, and Web Speech TTS replay.
+- **Voice Practice & Coaching** — In-browser `MediaRecorder` (`audio/webm`) with live timer, **Cancel** (`Esc` or click), inline audio playback, automatic spoken transcript, and pronunciation/fluency coaching tips.
+- **Neural Edge TTS + Fallback** — Speaks replies using `msedge-tts` (`en-US-GuyNeural`, `Aria`, `Jenny`, `en-GB-RyanNeural`, `Sonia` selectable in **Settings**), strips Markdown symbols before synthesis, and automatically falls back to browser `speechSynthesis` if offline.
 - **Automatic Multi-Model Fallback** — Rotates through configured Gemini models (`src/config/models.js`) on `404`, `429`, `500`, and `503` high-demand responses.
 - **MCP Learning Tracker** — Uses MCP tools (`save_learning_note`, `get_session_context`) to log genuine grammar mistakes (with grammar topic, formula, and Indonesian explanation) and B1–B2 vocabulary to `data/progress.json`.
 - **Sidebar + History Archive** — Keeps the **5 newest** notes in the sidebar (or mobile slide-over drawer) and moves older notes into the **History** modal with single-item **Copy** / **Delete** and **Clear Tab**.
@@ -37,6 +38,7 @@ A personal **B1–B2** English conversation partner and learning tracker built w
 ```mermaid
 flowchart LR
   UI["Web UI (Vanilla HTML/CSS/JS)"] -->|POST /api/chat| API["Express Router (Zod)"]
+  UI -->|POST /api/tts| TTS["TTS Service (msedge-tts)"]
   UI -->|GET / DELETE /api/progress| Repo["Progress Repository (data/progress.json)"]
   API --> Chat["Chat Service (History + Tool Loop)"]
   Chat --> Gemini["Gemini Service (Auto Fallback)"]
@@ -109,6 +111,7 @@ Configured in [`src/config/models.js`](src/config/models.js):
 | --- | --- | --- | --- |
 | `POST` | `/api/chat` | `{ message, apiKey? }` or `{ audioBase64, mimeType?, apiKey? }` | `{ reply, transcript?, coaching? }` |
 | `POST` | `/api/chat/reset` | — | `{ ok: true }` |
+| `POST` | `/api/tts` | `{ text, voice? }` | `audio/mpeg` stream |
 | `GET` | `/api/progress` | — | `{ level, grammarLogs, vocabulary }` |
 | `DELETE` | `/api/progress/:type/:index` | `type`: `grammar` \| `vocab`, `index`: `0..N` | Updated progress JSON |
 | `DELETE` | `/api/progress/:type` | `type`: `grammar` \| `vocab` \| `all` | Updated progress JSON |
@@ -121,7 +124,7 @@ Configured in [`src/config/models.js`](src/config/models.js):
 npm test
 ```
 
-Covers API route Zod validation, chat service MCP tool-call loop & audio transcript extraction, Gemini multi-model fallback, MCP schema sanitization, and JSON repository persistence.
+Covers API route Zod validation, chat service MCP tool-call loop & audio transcript/coaching extraction, Gemini multi-model fallback, Edge TTS synthesis & Markdown stripping, MCP schema sanitization, and JSON repository persistence.
 
 ---
 
@@ -142,7 +145,8 @@ Covers API route Zod validation, chat service MCP tool-call loop & audio transcr
 │   ├── services/
 │   │   ├── chat.service.js         # Sliding-window history, transcript parser & MCP loop
 │   │   ├── gemini.service.js       # Gemini HTTP client + fallback handler
-│   │   └── mcp.service.js          # MCP stdio client + schema sanitizer
+│   │   ├── mcp.service.js          # MCP stdio client + schema sanitizer
+│   │   └── tts.service.js          # Edge TTS synthesizer + voice fallback
 │   ├── utils/
 │   │   └── logger.js               # Structured timestamped logger
 │   ├── app.js                      # Express app factory
