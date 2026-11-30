@@ -27,6 +27,7 @@ describe('progressRepository', () => {
       level: 'A2+ -> B1',
       grammarLogs: [],
       vocabulary: [],
+      dailyStats: {},
     });
   });
 
@@ -72,5 +73,26 @@ describe('progressRepository', () => {
       rule: 'Present Perfect',
     });
     assert.equal(result.grammarLogs.length, 0);
+  });
+
+  it('records daily practice turns, voice clarity, and duration', async () => {
+    const repo = await setupRepo();
+    await repo.recordPracticeTurn({
+      isVoice: true,
+      isClearSpeech: true,
+      durationSeconds: 45,
+      coaching: 'Sudah jelas!',
+    });
+    const updated = await repo.recordPracticeTurn({
+      isVoice: false,
+      durationSeconds: 20,
+    });
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    assert.equal(updated.dailyStats[today].messages, 2);
+    assert.equal(updated.dailyStats[today].voiceMessages, 1);
+    assert.equal(updated.dailyStats[today].clearSpeechCount, 1);
+    assert.equal(updated.dailyStats[today].practiceSeconds, 65);
+    assert.equal(updated.lastVoiceCoaching, 'Sudah jelas!');
   });
 });

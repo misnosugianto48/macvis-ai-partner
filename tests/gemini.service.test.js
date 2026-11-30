@@ -65,4 +65,34 @@ describe('geminiService fallback', () => {
 
     assert.deepEqual(calledModels, ['gemini-3.5-flash']);
   });
+
+  it('falls back to next model when primary throws fetch failed or timeout', async () => {
+    const calledModels = [];
+    const geminiService = createGeminiService({
+      model: 'gemini-3.5-flash',
+      fallbackModels: ['gemini-3.5-flash-lite'],
+      fetchFn: async (url) => {
+        const match = url.match(/models\/([^:]+):generateContent/);
+        calledModels.push(decodeURIComponent(match[1]));
+        if (calledModels.length === 1) {
+          throw new TypeError('fetch failed');
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ text: 'Recovered' }] } }],
+          }),
+        };
+      },
+    });
+
+    const data = await geminiService.generateContent({
+      contents: [{ role: 'user', parts: [{ text: 'Hi' }] }],
+      apiKey: 'test-key',
+    });
+
+    assert.deepEqual(calledModels, ['gemini-3.5-flash', 'gemini-3.5-flash-lite']);
+    assert.equal(data.candidates[0].content.parts[0].text, 'Recovered');
+  });
 });

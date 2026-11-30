@@ -66,6 +66,11 @@ const archiveVocabPanel = document.getElementById('archiveVocabPanel');
 const archiveGrammarList = document.getElementById('archiveGrammarList');
 const archiveVocabList = document.getElementById('archiveVocabList');
 
+const dashboardBtn = document.getElementById('dashboardBtn');
+const dashboardModal = document.getElementById('dashboardModal');
+const closeDashboardBtn = document.getElementById('closeDashboardBtn');
+const dashboardContent = document.getElementById('dashboardContent');
+
 const confirmModal = document.getElementById('confirmModal');
 const confirmTitle = document.getElementById('confirmTitle');
 const confirmMessage = document.getElementById('confirmMessage');
@@ -93,6 +98,7 @@ setInterval(() => {
 let latestGrammarKey = null;
 let latestVocabKey = null;
 let hasLoadedOnce = false;
+let lastTurnTimestamp = Date.now();
 
 apiKeyInput.value = localStorage.getItem('gemini_key') || '';
 const savedVoice = localStorage.getItem('mentor_voice');
@@ -345,6 +351,7 @@ function bindModal(modal, openBtn, closeBtn, initialFocusEl) {
 
 const closeSettings = bindModal(settingsModal, settingsBtn, closeSettingsBtn, apiKeyInput);
 const closeArchive = bindModal(archiveModal, archiveBtn, closeArchiveBtn, closeArchiveBtn);
+const closeDashboard = bindModal(dashboardModal, dashboardBtn, closeDashboardBtn, closeDashboardBtn);
 
 settingsForm.onsubmit = (e) => {
   e.preventDefault();
@@ -406,6 +413,7 @@ document.addEventListener('keydown', (e) => {
     resolveConfirm(false);
     return;
   }
+  if (!dashboardModal.hidden) closeDashboard();
   if (!archiveModal.hidden) closeArchive();
   if (!settingsModal.hidden) closeSettings();
   if (trackerPanel.classList.contains('open')) setDrawerOpen(false);
@@ -537,7 +545,150 @@ function renderTrackerList(container, items, emptyText, highlightFirst, buildBod
   });
 }
 
+function toLocalDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function computeStreak(dailyStats) {
+  let streak = 0;
+  const cursor = new Date();
+  for (let i = 0; i < 365; i++) {
+    const key = toLocalDateKey(cursor);
+    if ((dailyStats[key]?.messages || 0) > 0) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    } else if (i === 0) {
+      cursor.setDate(cursor.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function buildSkillMeter(name, scoreText, pct, subText) {
+  const row = makeEl('skill-row');
+  const head = makeEl('skill-head');
+  head.append(makeEl('skill-name', name), makeEl('skill-score', scoreText));
+
+  const track = makeEl('meter-track');
+  const fill = makeEl('meter-fill');
+  fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  track.appendChild(fill);
+
+  row.append(head, track, makeEl('stat-sub', subText));
+  return row;
+}
+
+function renderDashboard(data) {
+  const dailyStats = data.dailyStats || {};
+  const grammarLogs = data.grammarLogs || [];
+  const vocabulary = data.vocabulary || [];
+  const today = toLocalDateKey();
+  const todayStats = dailyStats[today] || {
+    messages: 0,
+    voiceMessages: 0,
+    clearSpeechCount: 0,
+    grammarFixes: 0,
+    vocabAdded: 0,
+    practiceSeconds: 0,
+  };
+
+  const streak = computeStreak(dailyStats);
+  const activeDays = Object.values(dailyStats).filter((d) => d.messages > 0).length;
+
+  const hero = makeEl('progress-hero');
+  const heroLeft = makeEl('hero-left');
+  heroLeft.append(
+    makeEl('hero-kicker', `Target ${data.level || 'A2+ -> B1'} • ${activeDays} active day${activeDays === 1 ? '' : 's'}`),
+    makeEl('hero-title', `${todayStats.messages} turns today (${formatTimer(todayStats.practiceSeconds)})`),
+  );
+  hero.append(heroLeft, makeEl('hero-streak', `${streak} day streak`));
+
+  const clarityPct = todayStats.voiceMessages
+    ? Math.round((todayStats.clearSpeechCount / todayStats.voiceMessages) * 100)
+    : 0;
+  const accuracyPct = todayStats.messages
+    ? Math.max(0, Math.round(((todayStats.messages - todayStats.grammarFixes) / todayStats.messages) * 100))
+    : 0;
+  const goalPct = Math.min(100, Math.round((todayStats.messages / 10) * 100));
+
+  const skills = makeEl('skill-list');
+  skills.append(
+    buildSkillMeter(
+      'Pronunciation Clarity',
+      todayStats.voiceMessages ? `${clarityPct}%` : 'No voice yet',
+      clarityPct,
+      todayStats.voiceMessages
+        ? `${todayStats.clearSpeechCount} of ${todayStats.voiceMessages} voice turns clear`
+        : 'Send a voice message to score pronunciation clarity',
+    ),
+    buildSkillMeter(
+      'Grammar Accuracy (Today)',
+      todayStats.messages ? `${accuracyPct}%` : 'No turns yet',
+      accuracyPct,
+      `${todayStats.grammarFixes} fix${todayStats.grammarFixes === 1 ? '' : 'es'} today • ${grammarLogs.length} total logged`,
+    ),
+    buildSkillMeter(
+      'Daily Practice Goal (10 turns)',
+      `${todayStats.messages} / 10`,
+      goalPct,
+      `${todayStats.vocabAdded} new vocab today • ${vocabulary.length} total saved`,
+    ),
+  );
+
+  const coachText = data.lastVoiceCoaching
+    ? `Voice coach: ${data.lastVoiceCoaching}`
+    : 'Send a voice message to get personalized pronunciation and fluency feedback here.';
+  const coachBox = makeEl('coach-summary', coachText);
+
+  const nodes = [hero, skills, coachBox];
+
+  if (grammarLogs[0]) {
+    const focus = makeEl('focus-mistake');
+    focus.append(
+      makeEl('stat-label', 'Latest Grammar Focus'),
+      makeEl('diff-wrong', grammarLogs[0].original),
+      makeEl('diff-right', grammarLogs[0].corrected),
+    );
+    nodes.push(focus);
+  }
+
+  const last7 = [];
+  const base = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(base);
+    d.setDate(base.getDate() - i);
+    const key = toLocalDateKey(d);
+    last7.push({
+      label: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      count: dailyStats[key]?.messages || 0,
+    });
+  }
+  const maxCount = Math.max(1, ...last7.map((d) => d.count));
+
+  const chart = makeEl('week-chart');
+  chart.appendChild(makeEl('stat-label', 'Consistency (last 7 days)'));
+  const bars = makeEl('week-bars');
+  last7.forEach(({ label, count }) => {
+    const col = makeEl('week-col');
+    const bar = makeEl(count > 0 ? 'week-bar' : 'week-bar empty');
+    bar.style.height = count > 0 ? `${Math.max(14, Math.round((count / maxCount) * 58))}px` : '4px';
+    bar.title = `${label}: ${count} turns`;
+    col.append(bar, makeEl('week-day', label));
+    bars.appendChild(col);
+  });
+  chart.appendChild(bars);
+  nodes.push(chart);
+
+  dashboardContent.replaceChildren(...nodes);
+}
+
 function applyProgressData(data) {
+  renderDashboard(data);
   const grammarLogs = data.grammarLogs || [];
   const vocabulary = data.vocabulary || [];
 
@@ -652,12 +803,17 @@ async function dispatchChat({ payload, userPreview, audioUrl = null }) {
   setControlsDisabled(true);
   const typingRow = appendTypingIndicator();
 
+  const now = Date.now();
+  const elapsedSeconds = Math.min(300, Math.max(1, Math.round((now - lastTurnTimestamp) / 1000)));
+  lastTurnTimestamp = now;
+
   try {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...payload,
+        elapsedSeconds,
         apiKey: apiKeyInput.value.trim(),
       }),
     });

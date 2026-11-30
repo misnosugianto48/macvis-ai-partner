@@ -27,6 +27,17 @@
           <div class="header-actions">
             <button
               type="button"
+              id="dashboardBtn"
+              class="btn btn-secondary"
+              aria-haspopup="dialog"
+              aria-controls="dashboardModal"
+              title="View daily speaking and grammar progress"
+            >
+              Progress
+            </button>
+
+            <button
+              type="button"
               id="newSessionBtn"
               class="btn btn-secondary"
               title="Clear conversation context and start fresh"
@@ -302,6 +313,47 @@
           <div id="vocabList" class="card-list"></div>
         </div>
       </aside>
+    </div>
+
+    <div
+      id="dashboardModal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dashboardTitle"
+      hidden
+    >
+      <div class="modal-card modal-card-lg">
+        <div class="modal-header">
+          <div>
+            <h2 id="dashboardTitle">Daily Progress</h2>
+            <p class="tracker-subtitle">Real stats from your practice sessions</p>
+          </div>
+          <button
+            type="button"
+            id="closeDashboardBtn"
+            class="btn btn-icon"
+            aria-label="Close daily progress"
+          >
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="dashboardContent" class="dashboard-body"></div>
+      </div>
     </div>
 
     <div

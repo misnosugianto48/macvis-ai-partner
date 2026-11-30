@@ -37,6 +37,7 @@ function extractVoiceMeta(rawText) {
 export function createChatService({
   geminiService,
   mcpService,
+  progressRepository = null,
   maxHistory = 10,
   maxToolRounds = 3,
 }) {
@@ -60,7 +61,13 @@ export function createChatService({
     throw err;
   }
 
-  async function sendMessage({ message, audioBase64, mimeType, apiKey }) {
+  async function sendMessage({
+    message,
+    audioBase64,
+    mimeType,
+    apiKey,
+    elapsedSeconds = 0,
+  }) {
     const userParts = buildUserParts({ message, audioBase64, mimeType });
     const nextHistory = [...history, { role: 'user', parts: userParts }].slice(
       -maxHistory,
@@ -136,6 +143,18 @@ export function createChatService({
       ...nextHistory,
       { role: 'model', parts: [{ text: replyText }] },
     ].slice(-maxHistory);
+
+    if (progressRepository) {
+      const isClearSpeech = Boolean(
+        coaching && /sudah jelas|clear/i.test(coaching),
+      );
+      await progressRepository.recordPracticeTurn({
+        isVoice: Boolean(audioBase64),
+        isClearSpeech,
+        durationSeconds: elapsedSeconds,
+        coaching: coaching || '',
+      });
+    }
 
     const result = { reply: replyText };
     if (transcript) result.transcript = transcript;

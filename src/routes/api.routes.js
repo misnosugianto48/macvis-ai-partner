@@ -7,6 +7,7 @@ const chatRequestSchema = z
     audioBase64: z.string().min(1).optional(),
     mimeType: z.string().min(1).optional(),
     apiKey: z.string().trim().optional(),
+    elapsedSeconds: z.coerce.number().int().min(0).max(300).optional(),
   })
   .refine((data) => Boolean(data.message || data.audioBase64), {
     message: 'Message or audio is required.',
@@ -79,7 +80,13 @@ export function createApiRouter({
           .json({ error: parsed.error.issues[0]?.message || 'Invalid request.' });
       }
 
-      const { message, audioBase64, mimeType, apiKey: clientKey } = parsed.data;
+      const {
+        message,
+        audioBase64,
+        mimeType,
+        apiKey: clientKey,
+        elapsedSeconds,
+      } = parsed.data;
       const apiKey = clientKey || defaultApiKey;
 
       if (!apiKey) {
@@ -91,6 +98,7 @@ export function createApiRouter({
         audioBase64,
         mimeType,
         apiKey,
+        elapsedSeconds,
       });
       res.json(result);
     } catch (err) {

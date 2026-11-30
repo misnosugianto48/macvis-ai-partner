@@ -16,6 +16,7 @@ const translateService = createTranslateService();
 const chatService = createChatService({
   geminiService,
   mcpService,
+  progressRepository,
   maxHistory: config.maxHistory,
   maxToolRounds: config.maxToolRounds,
 });

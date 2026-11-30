@@ -20,5 +20,5 @@ export const config = {
   publicDir: path.join(ROOT_DIR, 'public'),
   mcpServerPath: path.join(ROOT_DIR, 'src', 'mcp', 'server.js'),
   maxHistory: 10,
-  maxToolRounds: 3,
+  maxToolRounds: 1,
 };

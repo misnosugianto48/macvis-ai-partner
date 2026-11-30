@@ -6,7 +6,32 @@ const createDefaultProgress = () => ({
   level: 'A2+ -> B1',
   grammarLogs: [],
   vocabulary: [],
+  dailyStats: {},
 });
+
+const toLocalDateKey = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const ensureDay = (data, day = toLocalDateKey()) => {
+  if (!data.dailyStats || typeof data.dailyStats !== 'object') {
+    data.dailyStats = {};
+  }
+  if (!data.dailyStats[day]) {
+    data.dailyStats[day] = {
+      messages: 0,
+      voiceMessages: 0,
+      clearSpeechCount: 0,
+      grammarFixes: 0,
+      vocabAdded: 0,
+      practiceSeconds: 0,
+    };
+  }
+  return data.dailyStats[day];
+};
 
 export function createProgressRepository(filePath = config.dataFile) {
   async function write(data) {
@@ -17,7 +42,18 @@ export function createProgressRepository(filePath = config.dataFile) {
   async function read() {
     try {
       const raw = await fs.readFile(filePath, 'utf-8');
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      if (!parsed.dailyStats) {
+        parsed.dailyStats = {};
+        for (const log of parsed.grammarLogs || []) {
+          if (!log.date) continue;
+          const dayKey = toLocalDateKey(new Date(log.date));
+          const day = ensureDay(parsed, dayKey);
+          day.messages += 1;
+          day.grammarFixes += 1;
+        }
+      }
+      return parsed;
     } catch (err) {
       if (err.code !== 'ENOENT') throw err;
       const initial = createDefaultProgress();
@@ -39,6 +75,7 @@ export function createProgressRepository(filePath = config.dataFile) {
       rule,
     });
     data.grammarLogs = data.grammarLogs.slice(0, 100);
+    ensureDay(data).grammarFixes += 1;
     await write(data);
     return data;
   }
@@ -47,6 +84,28 @@ export function createProgressRepository(filePath = config.dataFile) {
     const data = await read();
     data.vocabulary.unshift({ word, meaning, example });
     data.vocabulary = data.vocabulary.slice(0, 150);
+    ensureDay(data).vocabAdded += 1;
+    await write(data);
+    return data;
+  }
+
+  async function recordPracticeTurn({
+    isVoice = false,
+    isClearSpeech = false,
+    durationSeconds = 0,
+    coaching = '',
+  }) {
+    const data = await read();
+    const day = ensureDay(data);
+    day.messages += 1;
+    if (isVoice) {
+      day.voiceMessages += 1;
+      if (isClearSpeech) day.clearSpeechCount += 1;
+      if (coaching) data.lastVoiceCoaching = coaching;
+    }
+    if (durationSeconds > 0) {
+      day.practiceSeconds += Math.min(durationSeconds, 300);
+    }
     await write(data);
     return data;
   }
@@ -77,6 +136,7 @@ export function createProgressRepository(filePath = config.dataFile) {
     write,
     addGrammarNote,
     addVocabNote,
+    recordPracticeTurn,
     removeNote,
     clearNotes,
   };
