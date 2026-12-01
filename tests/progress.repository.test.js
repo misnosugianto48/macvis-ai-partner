@@ -65,12 +65,27 @@ describe('progressRepository', () => {
     assert.equal(afterClear.vocabulary.length, 0);
   });
 
-  it('skips saving grammar note when original and corrected are identical', async () => {
+  it('skips saving grammar note when original and corrected are identical, punctuation-only, or Indonesian', async () => {
     const repo = await setupRepo();
-    const result = await repo.addGrammarNote({
+    await repo.addGrammarNote({
       original: 'Have you read the manga?',
       corrected: 'Have you read the manga?',
       rule: 'Present Perfect',
+    });
+    await repo.addGrammarNote({
+      original: "I'm fine, thanks!",
+      corrected: 'Im fine thanks',
+      rule: 'Punctuation',
+    });
+    await repo.addGrammarNote({
+      original: 'I wish I had woken up earlier',
+      corrected: 'Saya berharap saya bangun lebih awal',
+      rule: 'Past Unreal Conditional',
+    });
+    const result = await repo.addGrammarNote({
+      original: 'I like coffee',
+      corrected: 'Already correct',
+      rule: 'Simple Present',
     });
     assert.equal(result.grammarLogs.length, 0);
   });

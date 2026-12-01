@@ -25,7 +25,7 @@ const server = new McpServer({
 
 server.tool(
   'save_learning_note',
-  'Save a significant grammar correction OR a useful B1/B2 vocabulary word/phrase',
+  'Save a real grammar mistake (ONLY when primary has an actual error; NEVER save already-correct sentences or repeats) OR a useful B1/B2 vocabulary word/phrase',
   {
     type: z.enum(['grammar', 'vocab']).describe('Type of note to save'),
     primary: z
@@ -36,7 +36,7 @@ server.tool(
     secondary: z
       .string()
       .describe(
-        'If grammar: natural B1/B2 corrected sentence. If vocab: Indonesian meaning',
+        'If grammar: the corrected ENGLISH sentence (must differ from primary and NEVER be an Indonesian translation). If vocab: Indonesian meaning',
       ),
     note: z
       .string()
@@ -46,11 +46,24 @@ server.tool(
   },
   async ({ type, primary, secondary, note }) => {
     if (type === 'grammar') {
-      await progressRepository.addGrammarNote({
+      const updated = await progressRepository.addGrammarNote({
         original: primary,
         corrected: secondary,
         rule: note,
       });
+      const wasSaved =
+        updated.grammarLogs[0]?.original === primary &&
+        updated.grammarLogs[0]?.corrected === secondary;
+      return {
+        content: [
+          {
+            type: 'text',
+            text: wasSaved
+              ? `Saved grammar note: ${secondary}`
+              : 'Skipped grammar note: sentence was already correct or invalid.',
+          },
+        ],
+      };
     } else {
       await progressRepository.addVocabNote({
         word: primary,

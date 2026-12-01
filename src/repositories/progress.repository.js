@@ -62,10 +62,30 @@ export function createProgressRepository(filePath = config.dataFile) {
     }
   }
 
+const NON_CORRECTION_RE =
+  /^(no error|no mistake|already correct|correct|none|n\/a|sudah benar|tidak ada kesalahan)$/i;
+const INDONESIAN_TRANSLATION_RE =
+  /\b(saya|aku|kamu|anda|yang|tidak|sudah|belum|lebih|karena|dengan|untuk|adalah|semuanya|berharap|merencanakan|sebelumnya|bangun|sesuatu)\b/i;
+
+function shouldSkipGrammarNote(original, corrected) {
+  const orig = String(original || '').trim();
+  const corr = String(corrected || '').trim();
+  if (!orig || !corr) return true;
+  if (NON_CORRECTION_RE.test(corr)) return true;
+  if (INDONESIAN_TRANSLATION_RE.test(corr)) return true;
+
+  const norm = (s) =>
+    s
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  return norm(orig) === norm(corr);
+}
+
   async function addGrammarNote({ original, corrected, rule }) {
-    const norm = (s) => s.trim().toLowerCase().replace(/[.!?]+$/, '');
     const data = await read();
-    if (norm(original) === norm(corrected)) {
+    if (shouldSkipGrammarNote(original, corrected)) {
       return data;
     }
     data.grammarLogs.unshift({
