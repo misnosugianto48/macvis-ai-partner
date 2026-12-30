@@ -13,6 +13,20 @@ export function createApp({
   const app = express();
 
   app.use(express.json({ limit: '5mb' }));
+
+  app.use((req, res, next) => {
+    const start = Date.now();
+    res.on('finish', () => {
+      logger.info('HTTP request', {
+        method: req.method,
+        path: req.originalUrl,
+        status: res.statusCode,
+        durationMs: Date.now() - start,
+      });
+    });
+    next();
+  });
+
   app.use(express.static(publicDir));
 
   app.use(
