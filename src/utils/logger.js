@@ -12,11 +12,9 @@ export const winstonLogger = winston.createLogger({
   transports: [
     new winston.transports.Console({
       format: winston.format.combine(
+        winston.format.timestamp(),
         winston.format.colorize(),
-        winston.format.printf(({ timestamp, level, message, ...meta }) => {
-          const suffix = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : '';
-          return `[${timestamp}] ${level} ${message}${suffix}`;
-        }),
+        winston.format.simple(),
       ),
     }),
   ],
