@@ -98,8 +98,8 @@ Open `http://localhost:3000` in your browser. You can also set or override your 
 
 Configured in [`src/config/models.js`](src/config/models.js):
 
-1. `gemini-3.5-flash` *(primary)*
-2. `gemini-3.5-flash-lite`
+1. `gemini-3.5-flash-lite` *(primary)*
+2. `gemini-3.5-flash`
 3. `gemini-3.8-flash`
 4. `gemini-4-hydrogen`
 5. `gemini-4-neon`
